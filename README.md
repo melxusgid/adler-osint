@@ -135,4 +135,4 @@ Logo, mark, banner, favicon and social preview live in [`assets/`](assets/) (`ma
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE). Copyright © adler contributors.
