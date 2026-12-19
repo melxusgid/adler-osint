@@ -15,7 +15,8 @@
 LOOT_ROOT="${LOOT_ROOT:-/root/loot}"
 LOOT_DIR="$LOOT_ROOT/username_check"
 INDEX="$LOOT_ROOT/index.md"
-CONTROL="qzx9notrealx"
+# A fresh made-up name every run: it can't be blacklisted or used as a signature.
+CONTROL="qzx${RANDOM}${RANDOM}"
 UA="adler-pager/1.0"
 SITES="GitHub GitLab HackerNews Mastodon Bluesky Twitch Keybase Chess.com Lichess DockerHub"
 TMPF=""

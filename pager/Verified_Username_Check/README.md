@@ -20,7 +20,7 @@ LOG Report: /root/loot/username_check/vercel_20261218-193554.md
 ## How it works
 
 1. `TEXT_PICKER` asks for a username (letters, digits, `.`, `_`, `-`, up to 39 chars).
-2. Every site is asked twice — once for your handle, once for a made-up control name (`qzx9notrealx`).
+2. Every site is asked twice — once for your handle, once for a made-up control name generated fresh each run (e.g. `qzx4819203`).
 3. Each pair becomes one verdict:
 
 | Verdict | Handle | Control name | Meaning |
