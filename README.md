@@ -52,12 +52,12 @@ Sherlock and Maigret check a handle against a database of per-site rules. That w
 
 The fix is one extra question. Alongside your handle, Adler asks each site about a **made-up control name** that cannot exist:
 
-| the site says | your handle | the made-up name | verdict |
-|---|---|---|---|
-| | found | not found | **FOUND — verified** |
-| | any | found | **UNPROVEN** — the rule is broken, the hit means nothing |
-| | not found | not found | not found |
-| | — | blocked | **BLOCKED** — a site that won't answer is not evidence |
+| your handle | the made-up name | verdict |
+|---|---|---|
+| found | not found | **FOUND — verified** |
+| any | found | **UNPROVEN** — the rule is broken, the hit means nothing |
+| not found | not found | not found |
+| — | blocked | **BLOCKED** — a site that won't answer is not evidence |
 
 And it explains itself as it goes: every row carries the reason, `explain` walks through any site's rule in plain English with a live test, and `tutor` is a five-lesson course with live demos.
 
