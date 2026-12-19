@@ -5,7 +5,7 @@
 #              when the made-up name comes back empty. 10 sites, JSON APIs only.
 # Author: melxusgid
 # Version: 1.0
-# Category: Reconnaissance
+# Category: reconnaissance
 #
 # LED states:
 #   BLUE  checking sites
