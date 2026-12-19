@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import random
 from dataclasses import dataclass
 
 from rich.console import Console
@@ -61,9 +62,9 @@ A rule can break. When it does, it usually fails open: the site starts saying
 So how do you know a "found" is real? Ask about a name that cannot exist.
 
 Adler asks every site twice — once about your handle, once about a made-up
-control name like qzx9notarealuser8472. A hit is only "verified" when the site
-finds you and stays empty for the made-up name. If the made-up name is "found"
-too, the rule is broken and the hit means nothing.
+control name (a random string like k3f9xq2m7w). A hit is only "verified" when
+the site finds you and stays empty for the made-up name. If the made-up name
+is "found" too, the rule is broken and the hit means nothing.
 """,
         question="You check alice on a site: found. The made-up name: not found. What have you proved?",
         options=(
@@ -308,16 +309,20 @@ def _run_lesson(console: Console, lesson: Lesson) -> None:
     if lesson.question:
         console.print()
         console.print(f"  [bold]{lesson.question}[/bold]")
-        letters = "ABCDEFGH"[: len(lesson.options)]
-        for i, opt in enumerate(lesson.options):
+        correct = lesson.options[lesson.answer]
+        options = list(lesson.options)
+        random.shuffle(options)
+        answer_idx = options.index(correct)
+        letters = "ABCDEFGH"[: len(options)]
+        for i, opt in enumerate(options):
             console.print(f"    [cyan]{letters[i]}[/cyan]  {opt}")
         answer = Prompt.ask("  answer", choices=list(letters.lower()), show_choices=False)
         idx = letters.lower().index(answer)
         console.print()
-        if idx == lesson.answer:
+        if idx == answer_idx:
             console.print("  [green]✓ right.[/green] " + lesson.explain)
         else:
-            console.print(f"  [red]✗ not quite — the answer is {letters[lesson.answer]}.[/red] {lesson.explain}")
+            console.print(f"  [red]✗ not quite — the answer is {letters[answer_idx]}.[/red] {lesson.explain}")
     console.print()
 
 

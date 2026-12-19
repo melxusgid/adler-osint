@@ -10,7 +10,7 @@ Every check is paired with a made-up *control* name, every verdict says why, and
 $ adler check vercel --site GitHub --site Reddit --site Instagram --site Spotify \
                       --site Twitch --site HackerNews --site Bluesky
 
-  adler · checking @vercel · 7 sites · control name qzx9notarealuser8472
+  adler · checking @vercel · 7 sites · random control name per site
 
   FOUND — verified  (4)
     ● GitHub      github.com/vercel               HTTP 200 · control came back empty
@@ -63,10 +63,12 @@ And it explains itself as it goes: every row carries the reason, `explain` walks
 
 ## Install
 
-Adler runs on Python 3.10+.
+Adler runs on Python 3.10+. Not on PyPI yet — install it from the repo:
 
 ```bash
-pipx install adler-osint      # or: uvx adler-osint check <handle>
+pipx install git+https://github.com/melxusgid/adler-osint
+# or run it without installing:
+uvx --from git+https://github.com/melxusgid/adler-osint adler check <handle>
 ```
 
 From a checkout:
@@ -85,7 +87,7 @@ uv run adler tutor
 | `adler doctor` | Sweeps the database with a made-up name and lists the broken rules (soft 404s). `--all` covers all 481 sites. |
 | `adler tutor` | Five short lessons — what a checker really does, the control probe, soft 404s and rule rot, login walls, reading a rule. With live demos and a question each. |
 
-Useful flags: `--json` (machine-readable output on `check` and `doctor`), `--show-missing`, `--timeout`, `--refresh-db`, `--browser` (render sites that block plain HTTP in a real browser via a local Camofox service at `localhost:9377`, or `ADLER_BROWSER_URL`). Site names are case-insensitive.
+Useful flags: `--json` (machine-readable output on `check` and `doctor`), `--csv PATH` (or `--csv -` for stdout), `--show-missing`, `--timeout`, `--refresh-db`, `--user-agent UA`, `--proxy URL`, `--browser` (render sites that block plain HTTP in a real browser via a local Camofox service at `localhost:9377`, or `ADLER_BROWSER_URL`). Site names are case-insensitive.
 
 ## Pager payload
 
@@ -119,7 +121,8 @@ Measured on the 31-site starter list: `adler doctor` went from 22 working / 3 br
 
 - Site rules come from [Sherlock](https://github.com/sherlock-project/sherlock)'s `data.json` (MIT), cached at `~/.adler/sherlock-data.json` and refreshed weekly. `fixes.json` patches known-broken rules on top (see above). Rule semantics mirror Sherlock's checker, with three additions that keep verdicts honest: a bot-challenge page is `blocked` (never found or not-found), an HTTP 4xx never counts as *found* even when a message rule misses its text, and every check is paired with a control probe.
 - Browser-mode sites (`"browser": true` in a rule) are fetched through a Camofox-compatible REST browser (`POST /tabs` → snapshot → `DELETE /tabs/{id}`), and the rule's text check runs over the rendered accessibility snapshot.
-- The control name satisfies each site's own `regexCheck` (so it is a valid username there); if the default doesn't fit, Adler derives one that does.
+- The control name is generated fresh for every site on every run — a random string that satisfies the site's own `regexCheck` (so it is a valid username there) — so it cannot be blacklisted or used as a signature.
+- Requests carry an honest `adler/<version>` User-Agent by default. `--user-agent` changes it; `--proxy` sends every request through an HTTP(S) proxy.
 - `adler tutor` keeps your progress in `~/.adler/progress.json`.
 
 ## Name

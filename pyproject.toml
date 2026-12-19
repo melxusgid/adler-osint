@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "adler-osint"
-version = "0.1.0"
+version = "0.2.0"
 description = "Username OSINT that proves its hits: every check is paired with a made-up control name, every verdict says why."
 readme = "README.md"
 requires-python = ">=3.10"

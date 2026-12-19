@@ -8,6 +8,7 @@ import httpx
 
 from adler.engine import (
     Probe,
+    SiteVerdict,
     check_site,
     classify,
     control_name,
@@ -161,8 +162,16 @@ def test_control_name_respects_regex_check():
     assert name and re.search(rule["regexCheck"], name)
 
 
-def test_control_name_default_without_regex():
-    assert control_name({}) == "qzx9notarealuser8472"
+def test_control_name_is_random_and_fits():
+    names = {control_name({}) for _ in range(5)}
+    assert len(names) == 5
+    for n in names:
+        assert n and re.fullmatch(r"[a-z][a-z0-9]{7,15}", n)
+
+
+def test_control_name_never_returns_a_static_name_when_random_fits():
+    names = {control_name({}) for _ in range(5)}
+    assert "qzx9notarealuser8472" not in names
 
 
 # --------------------------------------------------------------------------- #
@@ -251,3 +260,53 @@ def test_check_site_message_rule_via_mock():
 
     v = asyncio.run(go())
     assert v.verdict == "verified"
+
+
+# --------------------------------------------------------------------------- #
+# Request identity (User-Agent) and CSV output
+# --------------------------------------------------------------------------- #
+
+
+def test_default_user_agent_names_adler():
+    from adler.engine import DEFAULT_UA
+
+    assert DEFAULT_UA.startswith("adler/")
+
+
+def test_probe_sends_the_default_and_custom_user_agent():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["ua"] = request.headers.get("User-Agent")
+        return httpx.Response(404, text="")
+
+    rule = {"errorType": "status_code", "url": "https://example.com/{}"}
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            await probe(client, "Example", rule, "someone", 5.0)
+            default_ua = seen["ua"]
+            await probe(client, "Example", rule, "someone", 5.0, user_agent="my-agent/1.0")
+            return default_ua, seen["ua"]
+
+    default_ua, custom_ua = asyncio.run(go())
+    assert default_ua.startswith("adler/")
+    assert custom_ua == "my-agent/1.0"
+
+
+def test_write_csv_rows(tmp_path):
+    from adler.cli import _write_csv
+
+    v = SiteVerdict(
+        "GitHub",
+        "verified",
+        "https://github.com/x",
+        _p("found", "x"),
+        _p("not_found", "k3f9xq2m7w"),
+        "found, and made-up name came back empty",
+    )
+    out = tmp_path / "r.csv"
+    _write_csv([v], str(out))
+    lines = out.read_text().splitlines()
+    assert lines[0] == "site,verdict,url,handle,control,why"
+    assert lines[1].startswith("GitHub,verified,https://github.com/x,found,not_found,")

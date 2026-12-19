@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import asyncio
 import os
-import random
 import re
+import secrets
 import string
 import time
 from dataclasses import dataclass
@@ -21,21 +21,24 @@ from urllib.parse import quote
 
 import httpx
 
+from . import __version__
+
 # Where the local Camofox browser-REST service listens (used by rules with "browser": true).
 CAMOFOX_URL = os.environ.get("ADLER_BROWSER_URL", "http://localhost:9377")
 BROWSER_SESSION = "adler"
 BROWSER_MIN_CHARS = 200
 
+# Requests say what they are. A fake browser UA over a non-browser TLS stack is
+# a fingerprint mismatch (and a lie); pass --user-agent or rule headers to change it.
+DEFAULT_UA = f"adler/{__version__}"
+
 DEFAULT_HEADERS = {
-    "User-Agent": (
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-    ),
+    "User-Agent": DEFAULT_UA,
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.9",
 }
 
-# A name nobody has. Every check is paired with one of these.
+# Static fallbacks for the rare regexCheck that rejects random names.
 CONTROL_NAME = "qzx9notarealuser8472"
 CONTROL_FALLBACKS = ("qzx9notreal8472", "qzx9notrealx", "notarealuser9zq")
 
@@ -123,13 +126,18 @@ def _fits(rule: dict, username: str) -> bool:
 
 
 def control_name(rule: dict) -> str | None:
-    """A made-up username that satisfies this site's own username pattern."""
-    for cand in (CONTROL_NAME, *CONTROL_FALLBACKS):
-        if _fits(rule, cand):
-            return cand
+    """A random made-up username that satisfies this site's own username pattern.
+
+    Fresh every time, so it cannot be blacklisted or used as a signature.
+    """
     alphabet = string.ascii_lowercase + string.digits
     for _ in range(300):
-        cand = "".join(random.choice(alphabet) for _ in range(random.randint(5, 20)))
+        cand = secrets.choice(string.ascii_lowercase) + "".join(
+            secrets.choice(alphabet) for _ in range(secrets.randbelow(9) + 7)
+        )
+        if _fits(rule, cand):
+            return cand
+    for cand in (CONTROL_NAME, *CONTROL_FALLBACKS):
         if _fits(rule, cand):
             return cand
     return None
@@ -208,6 +216,7 @@ async def probe(
     username: str,
     timeout: float = 10.0,
     browser: bool = False,
+    user_agent: str | None = None,
 ) -> Probe:
     """Run one site's rule for one username. Network errors become states."""
     start = time.perf_counter()
@@ -227,6 +236,8 @@ async def probe(
     url = _interpolate(rule.get("url", ""), username)
     probe_url = _interpolate(rule.get("urlProbe") or rule.get("url", ""), username)
     headers = {**DEFAULT_HEADERS, **(rule.get("headers") or {})}
+    if user_agent:
+        headers["User-Agent"] = user_agent
     method = str(rule.get("request_method") or "GET").upper()
     etype = rule.get("errorType", "status_code")
     types = [etype] if isinstance(etype, str) else list(etype)
@@ -381,6 +392,7 @@ async def check_site(
     username: str,
     timeout: float = 10.0,
     browser: bool = False,
+    user_agent: str | None = None,
 ) -> SiteVerdict:
     """Ask a site about the handle and about a made-up name; return the verdict."""
     if not _fits(rule, username):
@@ -390,12 +402,12 @@ async def check_site(
     ctrl = control_name(rule)
     if rule.get("browser"):
         # Browser tabs are serialized inside browser_probe, so run the two checks in order.
-        handle = await probe(client, site, rule, username, timeout, browser=browser)
-        control = await probe(client, site, rule, ctrl, timeout, browser=browser) if ctrl else None
+        handle = await probe(client, site, rule, username, timeout, browser=browser, user_agent=user_agent)
+        control = await probe(client, site, rule, ctrl, timeout, browser=browser, user_agent=user_agent) if ctrl else None
     else:
-        jobs = [probe(client, site, rule, username, timeout)]
+        jobs = [probe(client, site, rule, username, timeout, user_agent=user_agent)]
         if ctrl:
-            jobs.append(probe(client, site, rule, ctrl, timeout))
+            jobs.append(probe(client, site, rule, ctrl, timeout, user_agent=user_agent))
         got = await asyncio.gather(*jobs)
         handle = got[0]
         control = got[1] if ctrl else None
@@ -409,12 +421,13 @@ async def health_probe(
     rule: dict,
     timeout: float = 10.0,
     browser: bool = False,
+    user_agent: str | None = None,
 ) -> Probe:
     """The doctor's question: does this site still say no to a made-up name?"""
     ctrl = control_name(rule)
     if ctrl is None:
         return Probe(site, "", "", "error", reason="no made-up name fits this site's username rule")
-    return await probe(client, site, rule, ctrl, timeout, browser=browser)
+    return await probe(client, site, rule, ctrl, timeout, browser=browser, user_agent=user_agent)
 
 
 async def check_many(
@@ -424,13 +437,15 @@ async def check_many(
     timeout: float = 10.0,
     concurrency: int = 32,
     browser: bool = False,
+    user_agent: str | None = None,
+    proxy: str | None = None,
 ) -> list[SiteVerdict]:
     sem = asyncio.Semaphore(concurrency)
 
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(proxy=proxy) as client:
         async def one(name: str) -> SiteVerdict:
             async with sem:
-                return await check_site(client, name, db[name], username, timeout, browser=browser)
+                return await check_site(client, name, db[name], username, timeout, browser=browser, user_agent=user_agent)
 
         return list(await asyncio.gather(*(one(s) for s in sites)))
 
@@ -441,13 +456,15 @@ async def doctor_many(
     timeout: float = 10.0,
     concurrency: int = 32,
     browser: bool = False,
+    user_agent: str | None = None,
+    proxy: str | None = None,
 ) -> list[Probe]:
     sem = asyncio.Semaphore(concurrency)
 
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(proxy=proxy) as client:
         async def one(name: str) -> Probe:
             async with sem:
-                return await health_probe(client, name, db[name], timeout, browser=browser)
+                return await health_probe(client, name, db[name], timeout, browser=browser, user_agent=user_agent)
 
         return list(await asyncio.gather(*(one(s) for s in sites)))
 
@@ -457,18 +474,20 @@ async def explain_probes(
     rule: dict,
     timeout: float = 10.0,
     browser: bool = False,
+    user_agent: str | None = None,
+    proxy: str | None = None,
 ) -> tuple[Probe, Probe | None, str]:
     """Live evidence for `adler explain`: control name + the site's reference account."""
     ctrl = control_name(rule) or CONTROL_NAME
     claimed = rule.get("username_claimed")
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(proxy=proxy) as client:
         if rule.get("browser"):
-            c = await probe(client, site, rule, ctrl, timeout, browser=browser)
-            k = await probe(client, site, rule, str(claimed), timeout, browser=browser) if claimed else None
+            c = await probe(client, site, rule, ctrl, timeout, browser=browser, user_agent=user_agent)
+            k = await probe(client, site, rule, str(claimed), timeout, browser=browser, user_agent=user_agent) if claimed else None
         else:
-            jobs = [probe(client, site, rule, ctrl, timeout)]
+            jobs = [probe(client, site, rule, ctrl, timeout, user_agent=user_agent)]
             if claimed:
-                jobs.append(probe(client, site, rule, str(claimed), timeout))
+                jobs.append(probe(client, site, rule, str(claimed), timeout, user_agent=user_agent))
             got = await asyncio.gather(*jobs)
             c, k = got[0], (got[1] if claimed else None)
     return c, k, ctrl

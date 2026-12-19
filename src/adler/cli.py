@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import asyncio
+import csv
 import difflib
 import json
+import sys
 from typing import List, Optional
 
 import typer
@@ -13,7 +15,6 @@ from rich.table import Table
 
 from . import __version__
 from .engine import (
-    CONTROL_NAME,
     Probe,
     SiteVerdict,
     check_many,
@@ -223,6 +224,27 @@ def _render_tips(verdicts: list[SiteVerdict]) -> None:
     console.print()
 
 
+def _write_csv(verdicts: list[SiteVerdict], dest: str) -> None:
+    """Write site,verdict,url,handle,control,why rows; '-' = stdout."""
+    rows = [("site", "verdict", "url", "handle", "control", "why")]
+    for v in verdicts:
+        rows.append(
+            (
+                v.site,
+                v.verdict,
+                v.url,
+                v.handle.state,
+                v.control.state if v.control else "",
+                v.why,
+            )
+        )
+    if dest == "-":
+        csv.writer(sys.stdout).writerows(rows)
+        return
+    with open(dest, "w", newline="", encoding="utf-8") as fh:
+        csv.writer(fh).writerows(rows)
+
+
 # --------------------------------------------------------------------------- #
 # Commands
 # --------------------------------------------------------------------------- #
@@ -240,6 +262,9 @@ def check(
     json_out: bool = typer.Option(False, "--json", help="Print JSON instead of the report."),
     refresh: bool = typer.Option(False, "--refresh-db", help="Re-download the site database first."),
     browser: bool = typer.Option(False, "--browser", help="Check sites that block plain HTTP by rendering them in a real browser (local Camofox)."),
+    user_agent: Optional[str] = typer.Option(None, "--user-agent", help="User-Agent header to send (default: adler/<version>)."),
+    proxy: Optional[str] = typer.Option(None, "--proxy", help="Send every request through this proxy URL (e.g. http://127.0.0.1:8080)."),
+    csv_out: Optional[str] = typer.Option(None, "--csv", help="Write results as CSV to this file ('-' for stdout)."),
 ) -> None:
     """Look up a handle — with a made-up control name asked at every site."""
     if all_sites and site:
@@ -268,20 +293,28 @@ def check(
         console.print()
         console.print(
             f"  [bold]adler[/bold] · checking [bold]@{escape(username)}[/bold] · "
-            f"{len(names)} site{'s' if len(names) != 1 else ''} · control name [dim]{CONTROL_NAME}[/dim]"
+            f"{len(names)} site{'s' if len(names) != 1 else ''} · [dim]random control name per site[/dim]"
         )
         console.print()
         with console.status("[dim]asking the sites…[/dim]", spinner="dots"):
-            verdicts = asyncio.run(check_many(names, db, username, timeout, browser=browser))
+            verdicts = asyncio.run(
+                check_many(names, db, username, timeout, browser=browser, user_agent=user_agent, proxy=proxy)
+            )
     else:
-        verdicts = asyncio.run(check_many(names, db, username, timeout, browser=browser))
+        verdicts = asyncio.run(
+            check_many(names, db, username, timeout, browser=browser, user_agent=user_agent, proxy=proxy)
+        )
+
+    if csv_out:
+        _write_csv(verdicts, csv_out)
+        if csv_out == "-":
+            return
 
     if json_out:
         payload = {
             "tool": "adler",
             "version": __version__,
             "username": username,
-            "control_name": CONTROL_NAME,
             "sites_checked": len(names),
             "results": [v.as_dict() for v in verdicts],
         }
@@ -298,6 +331,8 @@ def explain(
     timeout: float = typer.Option(10.0, "--timeout", "-t", help="Seconds per live request."),
     refresh: bool = typer.Option(False, "--refresh-db", help="Re-download the site database first."),
     browser: bool = typer.Option(False, "--browser", help="Render the page in a real browser (local Camofox) for sites that block plain HTTP."),
+    user_agent: Optional[str] = typer.Option(None, "--user-agent", help="User-Agent header to send (default: adler/<version>)."),
+    proxy: Optional[str] = typer.Option(None, "--proxy", help="Send every request through this proxy URL (e.g. http://127.0.0.1:8080)."),
 ) -> None:
     """Show how one site's rule works, in plain English, with a live test."""
     db = _load_db(refresh)
@@ -339,7 +374,9 @@ def explain(
     console.print()
 
     with console.status("[dim]asking it live…[/dim]", spinner="dots"):
-        control, claimed, ctrl_name = asyncio.run(explain_probes(name, rule, timeout, browser=browser))
+        control, claimed, ctrl_name = asyncio.run(
+            explain_probes(name, rule, timeout, browser=browser, user_agent=user_agent, proxy=proxy)
+        )
 
     console.print("  [bold]live check[/bold]")
     live = Table.grid(padding=(0, 2))
@@ -383,6 +420,8 @@ def doctor(
     json_out: bool = typer.Option(False, "--json", help="Print JSON instead of the report."),
     refresh: bool = typer.Option(False, "--refresh-db", help="Re-download the site database first."),
     browser: bool = typer.Option(False, "--browser", help="Use a real browser (local Camofox) for sites that block plain HTTP."),
+    user_agent: Optional[str] = typer.Option(None, "--user-agent", help="User-Agent header to send (default: adler/<version>)."),
+    proxy: Optional[str] = typer.Option(None, "--proxy", help="Send every request through this proxy URL (e.g. http://127.0.0.1:8080)."),
 ) -> None:
     """Sweep the site database with a made-up name and list the broken rules."""
     db = _load_db(refresh)
@@ -396,7 +435,7 @@ def doctor(
     if not json_out:
         console.print()
         console.print(
-            f"  [bold]adler doctor[/bold] · control name [dim]{CONTROL_NAME}[/dim] · "
+            f"  [bold]adler doctor[/bold] · [dim]random control name per site[/dim] · "
             f"{len(names)} site{'s' if len(names) != 1 else ''}"
         )
         console.print(
@@ -405,9 +444,13 @@ def doctor(
         )
         console.print()
         with console.status("[dim]poking the sites…[/dim]", spinner="dots"):
-            probes = asyncio.run(doctor_many(names, db, timeout, browser=browser))
+            probes = asyncio.run(
+                doctor_many(names, db, timeout, browser=browser, user_agent=user_agent, proxy=proxy)
+            )
     else:
-        probes = asyncio.run(doctor_many(names, db, timeout, browser=browser))
+        probes = asyncio.run(
+            doctor_many(names, db, timeout, browser=browser, user_agent=user_agent, proxy=proxy)
+        )
 
     ok = [p for p in probes if p.state == "not_found"]
     broken = [p for p in probes if p.state == "found"]
@@ -420,7 +463,6 @@ def doctor(
             {
                 "tool": "adler",
                 "version": __version__,
-                "control_name": CONTROL_NAME,
                 "sites_checked": len(names),
                 "working": len(ok),
                 "broken": len(broken),
