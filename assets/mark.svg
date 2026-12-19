@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- adler logomark: handle found (solid) + control empty (hollow) = a verified hit -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#15171A"/>
+  <circle cx="176" cy="256" r="72" fill="#E34A2B"/>
+  <circle cx="336" cy="256" r="58" fill="none" stroke="#F4F1EA" stroke-width="28"/>
+</svg>

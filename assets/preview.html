@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>adler — brand preview</title>
+<style>
+  :root { --ink:#15171A; --paper:#F4F1EA; --red:#E34A2B; }
+  body { margin:0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif; color: var(--ink); background:#fff; }
+  section { padding: 40px 48px; }
+  .dark { background: var(--ink); color: var(--paper); }
+  .light { background: var(--paper); }
+  h2 { margin: 0 0 20px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; opacity:.6; }
+  .row { display:flex; gap:32px; align-items:flex-end; flex-wrap:wrap; margin-bottom: 32px; }
+  .row figure { margin:0; text-align:center; }
+  .row figcaption { font-size:11px; opacity:.6; margin-top:6px; }
+  .round { border-radius:50%; }
+  .gh { display:flex; align-items:center; gap:10px; padding:10px 14px; border:1px solid rgba(128,128,128,.35); border-radius:8px; font-size:14px; }
+  .big img { max-width:100%; height:auto; display:block; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+  .swatches { display:flex; gap:12px; }
+  .sw { width:120px; height:64px; border-radius:8px; display:flex; align-items:flex-end; padding:8px; box-sizing:border-box; font: 12px ui-monospace, Menlo, monospace; border:1px solid rgba(128,128,128,.3); }
+</style>
+</head>
+<body>
+
+<section class="light">
+  <h2>Palette</h2>
+  <div class="swatches">
+    <div class="sw" style="background:#15171A;color:#F4F1EA">#15171A ink</div>
+    <div class="sw" style="background:#E34A2B;color:#F4F1EA">#E34A2B vermilion</div>
+    <div class="sw" style="background:#F4F1EA;color:#15171A">#F4F1EA paper</div>
+    <div class="sw" style="background:#1F2226;color:#F4F1EA">#1F2226 ink 2</div>
+  </div>
+</section>
+
+<section class="dark">
+  <h2>Mark — dark</h2>
+  <div class="row">
+    <figure><img src="favicon.svg" width="16" height="16"><figcaption>16 favicon</figcaption></figure>
+    <figure><img src="mark.svg" width="24" height="24"><figcaption>24</figcaption></figure>
+    <figure><img src="mark.svg" width="32" height="32"><figcaption>32</figcaption></figure>
+    <figure><img src="mark.svg" width="64" height="64"><figcaption>64</figcaption></figure>
+    <figure><img src="mark.svg" width="128" height="128"><figcaption>128</figcaption></figure>
+    <figure><img src="mark.svg" width="256" height="256"><figcaption>256</figcaption></figure>
+    <figure><img src="mark.svg" width="128" height="128" class="round"><figcaption>avatar crop</figcaption></figure>
+    <figure><img src="mark.svg" width="32" height="32" class="round"><figcaption>avatar 32</figcaption></figure>
+    <figure><div class="gh"><img src="mark.svg" width="20" height="20" class="round"> melxusgid / adler-osint</div><figcaption>GitHub header</figcaption></figure>
+  </div>
+  <h2>Lockup — dark</h2>
+  <div class="row"><img src="logo.svg" width="600" style="color-scheme:dark"></div>
+</section>
+
+<section class="light">
+  <h2>Mark — light</h2>
+  <div class="row">
+    <figure><img src="favicon.svg" width="16" height="16"><figcaption>16 favicon</figcaption></figure>
+    <figure><img src="mark.svg" width="24" height="24"><figcaption>24</figcaption></figure>
+    <figure><img src="mark.svg" width="32" height="32"><figcaption>32</figcaption></figure>
+    <figure><img src="mark.svg" width="64" height="64"><figcaption>64</figcaption></figure>
+    <figure><img src="mark.svg" width="128" height="128"><figcaption>128</figcaption></figure>
+    <figure><img src="mark.svg" width="256" height="256"><figcaption>256</figcaption></figure>
+    <figure><img src="mark.svg" width="128" height="128" class="round"><figcaption>avatar crop</figcaption></figure>
+    <figure><img src="mark.svg" width="32" height="32" class="round"><figcaption>avatar 32</figcaption></figure>
+    <figure><div class="gh"><img src="mark.svg" width="20" height="20" class="round"> melxusgid / adler-osint</div><figcaption>GitHub header</figcaption></figure>
+  </div>
+  <h2>Lockup — light</h2>
+  <div class="row"><img src="logo.svg" width="600"></div>
+  <p style="font-size:12px;opacity:.6">logo.svg follows <code>prefers-color-scheme</code>: wordmark is ink on light, paper on dark.</p>
+</section>
+
+<section class="light big">
+  <h2>Banner 1280×320</h2>
+  <img src="banner.svg" width="1280" height="320">
+</section>
+
+<section class="dark big">
+  <h2>Social preview 1280×640</h2>
+  <img src="social-preview.svg" width="1280" height="640">
+</section>
+
+<section class="light big">
+  <h2>Favicon 64×64</h2>
+  <div class="row">
+    <figure><img src="favicon.svg" width="64" height="64"><figcaption>64</figcaption></figure>
+    <figure><img src="favicon.svg" width="32" height="32"><figcaption>32</figcaption></figure>
+    <figure><img src="favicon.svg" width="16" height="16"><figcaption>16</figcaption></figure>
+  </div>
+</section>
+
+</body>
+</html>
