@@ -63,12 +63,12 @@ And it explains itself as it goes: every row carries the reason, `explain` walks
 
 ## Install
 
-Adler runs on Python 3.10+. Not on PyPI yet — install it from the repo:
+Adler runs on Python 3.10+.
 
 ```bash
-pipx install git+https://github.com/melxusgid/adler-osint
+pipx install adler-osint
 # or run it without installing:
-uvx --from git+https://github.com/melxusgid/adler-osint adler check <handle>
+uvx --from adler-osint adler check <handle>
 ```
 
 From a checkout:
