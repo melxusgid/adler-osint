@@ -87,6 +87,10 @@ uv run adler tutor
 
 Useful flags: `--json` (machine-readable output on `check` and `doctor`), `--show-missing`, `--timeout`, `--refresh-db`, `--browser` (render sites that block plain HTTP in a real browser via a local Camofox service at `localhost:9377`, or `ADLER_BROWSER_URL`). Site names are case-insensitive.
 
+## Pager payload
+
+`pager/Verified_Username_Check/` is a WiFi Pineapple Pager payload of the same idea: `TEXT_PICKER` asks for a handle, 10 JSON-API sites are each asked twice (handle + made-up control name), verdicts go to the Pager log, and a markdown report lands in `/root/loot/username_check/` with a row in `/root/loot/index.md`. Pure bash + `curl` + `jq`. Layout matches a PR to `hak5/wifipineapplepager-payloads` at `library/user/reconnaissance/Verified_Username_Check/`.
+
 ## What the verdicts mean
 
 - **FOUND — verified** — the site found the handle and stayed empty for a made-up name. The rule works, so the account exists. (Whether it is the same *person* is a separate question.)
