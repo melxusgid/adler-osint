@@ -136,6 +136,10 @@ Logo, mark, banner, favicon and social preview live in [`assets/`](assets/) (`ma
 - Palette: Ink `#15171A` · Vermilion `#E34A2B` · Paper `#F4F1EA`
 - Concept: one solid dot (the handle — found) beside one hollow ring (the control name — empty). That pair is the verdict.
 
+## Use it responsibly
+
+Adler reads public profile pages only — no logins, no scraping at scale, no personal data stored. It still asks a site about a person, so only look up your own handle or targets you are authorized to assess.
+
 ## License
 
 MIT — see [LICENSE](LICENSE). Copyright © adler contributors.
